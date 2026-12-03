@@ -9,7 +9,7 @@ pipeline {
             parallel {
                 stage('Linux') {
                     agent {
-                        label 'linux'
+                        label 'jenkins'
                     }
                     stages {
                         stage('Checkout') {
@@ -61,16 +61,6 @@ pipeline {
                                           testResults: 'lemminx-liberty/target/surefire-reports/*.xml, lemminx-liberty/target/failsafe-reports/*.xml'
                                 }
                             }
-                        }
-                    }
-                    post {
-                        always {
-                            archiveArtifacts artifacts: 'liberty-ls/target/*.jar, lemminx-liberty/target/*.jar',
-                                             allowEmptyArchive: true
-                        }
-                        failure {
-                            archiveArtifacts artifacts: 'lemminx-liberty/target/it/**',
-                                             allowEmptyArchive: true
                         }
                     }
                 }
@@ -127,18 +117,20 @@ pipeline {
                             }
                         }
                     }
-                    post {
-                        always {
-                            archiveArtifacts artifacts: 'liberty-ls/target/*.jar, lemminx-liberty/target/*.jar',
-                                             allowEmptyArchive: true
-                        }
-                        failure {
-                            archiveArtifacts artifacts: 'lemminx-liberty/target/it/**',
-                                             allowEmptyArchive: true
-                        }
-                    }
                 }
             }
+        }
+    }
+    post {
+        success {
+            githubNotify status: 'SUCCESS',
+                         description: 'PR verification passed',
+                         context: 'jenkins/pr-verification'
+        }
+        failure {
+            githubNotify status: 'FAILURE',
+                         description: 'PR verification failed',
+                         context: 'jenkins/pr-verification'
         }
     }
 }
