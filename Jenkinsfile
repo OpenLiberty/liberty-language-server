@@ -10,6 +10,7 @@ pipeline {
     }
     options {
         timeout(time: 90, unit: 'MINUTES')
+        disableConcurrentBuilds()
     }
     tools {
         jdk 'jdk-17'
@@ -30,7 +31,7 @@ pipeline {
                         }
                         stage('Linux / Build and Test LCLS') {
                             steps {
-                                cache(maxCacheSize: 512, caches: [
+                                cache(maxCacheSize: 2048, caches: [
                                     arbitraryFileCache(path: "${env.HOME}/.m2/repository", cacheValidityDecidingFile: 'liberty-ls/pom.xml')
                                 ]) {
                                     dir('liberty-ls') {
@@ -57,7 +58,7 @@ pipeline {
                         }
                         stage('Linux / Build ci.common') {
                             steps {
-                                cache(maxCacheSize: 512, caches: [
+                                cache(maxCacheSize: 2048, caches: [
                                     arbitraryFileCache(path: "${env.HOME}/.m2/repository", cacheValidityDecidingFile: 'ci.common/pom.xml')
                                 ]) {
                                     dir('ci.common') {
@@ -70,7 +71,7 @@ pipeline {
                         stage('Linux / Build and Test Lemminx Liberty') {
                             steps {
                                 sh 'rm -rf ~/.lemminx/cache'
-                                cache(maxCacheSize: 1024, caches: [
+                                cache(maxCacheSize: 2048, caches: [
                                     arbitraryFileCache(path: "${env.HOME}/.m2/repository", cacheValidityDecidingFile: 'lemminx-liberty/pom.xml')
                                 ]) {
                                     dir('lemminx-liberty') {
@@ -99,19 +100,22 @@ pipeline {
     }
     post {
         success {
-            githubNotify status: 'SUCCESS',
-                         description: 'PR verification passed',
-                         context: 'jenkins/pr-verification'
+            publishChecks name: 'jenkins/pr-verification',
+                          status: 'COMPLETED',
+                          conclusion: 'SUCCESS',
+                          summary: 'PR verification passed'
         }
         failure {
-            githubNotify status: 'FAILURE',
-                         description: 'PR verification failed',
-                         context: 'jenkins/pr-verification'
+            publishChecks name: 'jenkins/pr-verification',
+                          status: 'COMPLETED',
+                          conclusion: 'FAILURE',
+                          summary: 'PR verification failed'
         }
         aborted {
-            githubNotify status: 'PENDING',
-                         description: 'PR verification was aborted',
-                         context: 'jenkins/pr-verification'
+            publishChecks name: 'jenkins/pr-verification',
+                          status: 'COMPLETED',
+                          conclusion: 'FAILURE',
+                          summary: 'PR verification was aborted'
         }
     }
 }
