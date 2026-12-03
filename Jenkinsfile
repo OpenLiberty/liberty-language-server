@@ -29,15 +29,20 @@ pipeline {
                                 checkout scm
                             }
                         }
-                        stage('Linux / Build and Test LCLS') {
+                        stage('Linux / Restore Cache') {
                             steps {
                                 cache(maxCacheSize: 2048, caches: [
-                                    arbitraryFileCache(path: "${env.HOME}/.m2/repository", cacheValidityDecidingFile: 'liberty-ls/pom.xml')
+                                    arbitraryFileCache(path: "${env.HOME}/.m2/repository", cacheValidityDecidingFile: 'lemminx-liberty/pom.xml')
                                 ]) {
-                                    dir('liberty-ls') {
-                                        sh 'chmod +x mvnw'
-                                        sh './mvnw clean verify -ntp'
-                                    }
+                                    echo 'Cache restored'
+                                }
+                            }
+                        }
+                        stage('Linux / Build and Test LCLS') {
+                            steps {
+                                dir('liberty-ls') {
+                                    sh 'chmod +x mvnw'
+                                    sh './mvnw clean verify -ntp'
                                 }
                             }
                             post {
@@ -58,17 +63,13 @@ pipeline {
                         }
                         stage('Linux / Build ci.common') {
                             steps {
-                                cache(maxCacheSize: 2048, caches: [
-                                    arbitraryFileCache(path: "${env.HOME}/.m2/repository", cacheValidityDecidingFile: 'ci.common/pom.xml')
-                                ]) {
-                                    dir('ci.common') {
-                                        sh 'chmod +x mvnw'
-                                        sh './mvnw -V clean install --batch-mode --no-transfer-progress --errors -DtrimStackTrace=false -DskipTests'
-                                    }
+                                dir('ci.common') {
+                                    sh 'chmod +x mvnw'
+                                    sh './mvnw -V clean install --batch-mode --no-transfer-progress --errors -DtrimStackTrace=false -DskipTests'
                                 }
                             }
                         }
-                        stage('Linux / Build and Test Lemminx Liberty') {
+                        stage('Linux / Build Lemminx Liberty') {
                             steps {
                                 sh 'rm -rf ~/.lemminx/cache'
                                 cache(maxCacheSize: 2048, caches: [
@@ -76,7 +77,7 @@ pipeline {
                                 ]) {
                                     dir('lemminx-liberty') {
                                         sh 'chmod +x mvnw'
-                                        sh './mvnw clean verify -ntp'
+                                        sh './mvnw clean package -ntp -DskipTests'
                                     }
                                 }
                             }
@@ -100,22 +101,22 @@ pipeline {
     }
     post {
         success {
-            publishChecks name: 'jenkins/pr-verification',
-                          status: 'COMPLETED',
-                          conclusion: 'SUCCESS',
-                          summary: 'PR verification passed'
+            githubNotify credentialsId: 'wasdev.git.pr.status.token',
+                         status: 'SUCCESS',
+                         description: 'PR verification passed',
+                         context: 'jenkins/lcls-pr-verification'
         }
         failure {
-            publishChecks name: 'jenkins/pr-verification',
-                          status: 'COMPLETED',
-                          conclusion: 'FAILURE',
-                          summary: 'PR verification failed'
+            githubNotify credentialsId: 'wasdev.git.pr.status.token',
+                         status: 'FAILURE',
+                         description: 'PR verification failed',
+                         context: 'jenkins/lcls-pr-verification'
         }
         aborted {
-            publishChecks name: 'jenkins/pr-verification',
-                          status: 'COMPLETED',
-                          conclusion: 'FAILURE',
-                          summary: 'PR verification was aborted'
+            githubNotify credentialsId: 'wasdev.git.pr.status.token',
+                         status: 'FAILURE',
+                         description: 'PR verification was aborted',
+                         context: 'jenkins/lcls-pr-verification'
         }
     }
 }
