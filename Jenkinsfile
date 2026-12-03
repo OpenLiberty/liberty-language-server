@@ -1,5 +1,13 @@
 pipeline {
     agent none
+    parameters {
+        string(name: 'CI_COMMON_URL',
+               defaultValue: 'https://github.com/OpenLiberty/ci.common.git',
+               description: 'ci.common repository URL')
+        string(name: 'CI_COMMON_BRANCH',
+               defaultValue: 'main',
+               description: 'ci.common branch to build against')
+    }
     tools {
         jdk 'jdk-17'
         maven 'maven-3.9.6'
@@ -35,7 +43,7 @@ pipeline {
                         stage('Checkout ci.common') {
                             steps {
                                 dir('ci.common') {
-                                    git url: 'https://github.com/OpenLiberty/ci.common.git', branch: 'main'
+                                    git url: params.CI_COMMON_URL, branch: params.CI_COMMON_BRANCH
                                 }
                             }
                         }
@@ -49,6 +57,7 @@ pipeline {
                         }
                         stage('Build and Test Lemminx Liberty') {
                             steps {
+                                sh 'rm -rf ~/.lemminx/cache'
                                 dir('lemminx-liberty') {
                                     sh 'chmod +x mvnw'
                                     sh './mvnw clean package -ntp -DskipTests'
@@ -91,7 +100,7 @@ pipeline {
                         stage('Checkout ci.common') {
                             steps {
                                 dir('ci.common') {
-                                    git url: 'https://github.com/OpenLiberty/ci.common.git', branch: 'main'
+                                    git url: params.CI_COMMON_URL, branch: params.CI_COMMON_BRANCH
                                 }
                             }
                         }
@@ -104,6 +113,7 @@ pipeline {
                         }
                         stage('Build and Test Lemminx Liberty') {
                             steps {
+                                bat 'if exist "%USERPROFILE%\\.lemminx\\cache" rmdir /s /q "%USERPROFILE%\\.lemminx\\cache"'
                                 dir('lemminx-liberty') {
                                     bat '.\\mvnw.cmd clean package -ntp -DskipTests'
                                     bat '.\\mvnw.cmd verify -ntp'
@@ -123,14 +133,16 @@ pipeline {
     }
     post {
         success {
-            githubNotify status: 'SUCCESS',
-                         description: 'PR verification passed',
-                         context: 'jenkins/pr-verification'
+            publishChecks name: 'jenkins/pr-verification',
+                          status: 'COMPLETED',
+                          conclusion: 'SUCCESS',
+                          summary: 'PR verification passed'
         }
         failure {
-            githubNotify status: 'FAILURE',
-                         description: 'PR verification failed',
-                         context: 'jenkins/pr-verification'
+            publishChecks name: 'jenkins/pr-verification',
+                          status: 'COMPLETED',
+                          conclusion: 'FAILURE',
+                          summary: 'PR verification failed'
         }
     }
 }
