@@ -29,15 +29,6 @@ pipeline {
                                 checkout scm
                             }
                         }
-                        stage('Linux / Restore Cache') {
-                            steps {
-                                cache(maxCacheSize: 2048, caches: [
-                                    arbitraryFileCache(path: "${env.HOME}/.m2/repository", cacheValidityDecidingFile: 'lemminx-liberty/pom.xml')
-                                ]) {
-                                    echo 'Cache restored'
-                                }
-                            }
-                        }
                         stage('Linux / Build and Test LCLS') {
                             steps {
                                 dir('liberty-ls') {
@@ -72,13 +63,9 @@ pipeline {
                         stage('Linux / Build Lemminx Liberty') {
                             steps {
                                 sh 'rm -rf ~/.lemminx/cache'
-                                cache(maxCacheSize: 2048, caches: [
-                                    arbitraryFileCache(path: "${env.HOME}/.m2/repository", cacheValidityDecidingFile: 'lemminx-liberty/pom.xml')
-                                ]) {
-                                    dir('lemminx-liberty') {
-                                        sh 'chmod +x mvnw'
-                                        sh './mvnw clean package -ntp -DskipTests'
-                                    }
+                                dir('lemminx-liberty') {
+                                    sh 'chmod +x mvnw'
+                                    sh './mvnw clean package -ntp -DskipTests'
                                 }
                             }
                             post {
@@ -101,19 +88,19 @@ pipeline {
     }
     post {
         success {
-            githubNotify credentialsId: 'wasdev.git.pr.status.token',
+            githubNotify credentialsId: 'wasdev.github.pat',
                          status: 'SUCCESS',
                          description: 'PR verification passed',
                          context: 'jenkins/lcls-pr-verification'
         }
         failure {
-            githubNotify credentialsId: 'wasdev.git.pr.status.token',
+            githubNotify credentialsId: 'wasdev.github.pat',
                          status: 'FAILURE',
                          description: 'PR verification failed',
                          context: 'jenkins/lcls-pr-verification'
         }
         aborted {
-            githubNotify credentialsId: 'wasdev.git.pr.status.token',
+            githubNotify credentialsId: 'wasdev.github.pat',
                          status: 'FAILURE',
                          description: 'PR verification was aborted',
                          context: 'jenkins/lcls-pr-verification'
