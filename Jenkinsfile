@@ -88,19 +88,19 @@ pipeline {
     }
     post {
         success {
-            githubNotify credentialsId: 'wasdev.github.pat',
+            githubNotify credentialsId: 'test.lcls.pat',
                          status: 'SUCCESS',
                          description: 'PR verification passed',
                          context: 'jenkins/lcls-pr-verification'
         }
         failure {
-            githubNotify credentialsId: 'wasdev.github.pat',
+            githubNotify credentialsId: 'test.lcls.pat',
                          status: 'FAILURE',
                          description: 'PR verification failed',
                          context: 'jenkins/lcls-pr-verification'
         }
         aborted {
-            githubNotify credentialsId: 'wasdev.github.pat',
+            githubNotify credentialsId: 'test.lcls.pat',
                          status: 'FAILURE',
                          description: 'PR verification was aborted',
                          context: 'jenkins/lcls-pr-verification'
