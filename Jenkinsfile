@@ -17,7 +17,7 @@ pipeline {
             parallel {
                 stage('Linux') {
                     agent {
-                        label 'linux'
+                        label 'jenkins'
                     }
                     stages {
                         stage('Linux / Checkout') {
