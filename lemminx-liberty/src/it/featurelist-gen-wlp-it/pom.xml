@@ -84,7 +84,7 @@
                     <runtimeArtifact>
                         <groupId>io.openliberty.beta</groupId>
                         <artifactId>openliberty-runtime</artifactId>
-                        <version>22.0.0.13-beta</version>
+                        <version>25.0.0.12-beta</version>
                     </runtimeArtifact>
                 </configuration>
                 <executions>

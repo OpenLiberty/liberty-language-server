@@ -42,7 +42,7 @@ public class LibertyWorkspaceIT {
         testWorkspaceFolders.add(testWorkspace);
         LibertyProjectsManager.getInstance().setWorkspaceFolders(testWorkspaceFolders);
 
-        String schemaFileName = "ol-22.0.0.13-beta.xsd";
+        String schemaFileName = "ol-25.0.0.12-beta.xsd";
         File schemaFile = new File(LibertyUtils.getTempDir(LibertyProjectsManager.getInstance().getWorkspaceFolder(serverXmlFile.toURI().toString())), schemaFileName);
         String serverGenXSDURI = schemaFile.toPath().toUri().toString().replace("///", "/");
 
@@ -71,7 +71,7 @@ public class LibertyWorkspaceIT {
         testWorkspaceFolders.add(testWorkspace);
         LibertyProjectsManager.getInstance().setWorkspaceFolders(testWorkspaceFolders);
 
-        String featureListName = "featurelist-ol-22.0.0.13-beta.xml";
+        String featureListName = "featurelist-ol-25.0.0.12-beta.xml";
         File featurelistFile = new File(LibertyUtils.getTempDir(LibertyProjectsManager.getInstance().getWorkspaceFolder(serverXmlFile.toURI().toString())), featureListName);
 
                 String serverXML = String.join(newLine, //
@@ -87,7 +87,7 @@ public class LibertyWorkspaceIT {
 
         // this is using a beta runtime which does not have any features.json in Maven Central
         // this causes the featurelist xml file to get generated in the .libertyls folder
-        final int TOTAL_ITEMS = 261; // total number of available completion items excluding all servlet versions
+        final int TOTAL_ITEMS = 376; // total number of available completion items excluding all servlet versions
 
         XMLAssert.testCompletionFor(serverXML, null, serverXmlFile.toURI().toString(), TOTAL_ITEMS, batchCompletion);
                 
@@ -112,7 +112,7 @@ public class LibertyWorkspaceIT {
 
         // changed to only return features that contain the passed in partial feature name (Note: if a version was listed after the hyphen, it gets stripped off in order to match all available versions of a feature)
         // - includes the four cdi features and two random completion items with labels "<![CDATA[" and "<!--"
-        CompletionList completionList = XMLAssert.testCompletionFor(serverXML2, null, serverXmlFile.toURI().toString(), 6, cdiCompletion1, cdiCompletion2, cdiCompletion3, cdiCompletion4);
+        CompletionList completionList = XMLAssert.testCompletionFor(serverXML2, null, serverXmlFile.toURI().toString(), 7, cdiCompletion1, cdiCompletion2, cdiCompletion3, cdiCompletion4);
 
         Set<String> foundLabels = new HashSet<String> ();
         Set<String> unexpectedLabels = new HashSet<String> ();

@@ -36,7 +36,8 @@ pipeline {
                             post {
                                 always {
                                     junit allowEmptyResults: true,
-                                          testResults: 'liberty-ls/target/surefire-reports/*.xml'
+                                         testResults: 'liberty-ls/target/surefire-reports/*.xml',
+                                         checksName: 'Linux / LCLS Tests'
                                 }
                             }
                         }
@@ -67,7 +68,8 @@ pipeline {
                             post {
                                 always {
                                     junit allowEmptyResults: true,
-                                          testResults: 'lemminx-liberty/target/surefire-reports/*.xml, lemminx-liberty/target/failsafe-reports/*.xml'
+                                          testResults: 'lemminx-liberty/target/surefire-reports/*.xml, lemminx-liberty/target/failsafe-reports/*.xml',
+                                          checksName: 'Linux / Lemminx Liberty Tests'
                                 }
                             }
                         }
@@ -93,7 +95,8 @@ pipeline {
                             post {
                                 always {
                                     junit allowEmptyResults: true,
-                                          testResults: 'liberty-ls/target/surefire-reports/*.xml'
+                                          testResults: 'liberty-ls/target/surefire-reports/*.xml',
+                                          checksName: 'Windows / LCLS Tests'
                                 }
                             }
                         }
@@ -122,7 +125,8 @@ pipeline {
                             post {
                                 always {
                                     junit allowEmptyResults: true,
-                                          testResults: 'lemminx-liberty/target/surefire-reports/*.xml, lemminx-liberty/target/failsafe-reports/*.xml'
+                                          testResults: 'lemminx-liberty/target/surefire-reports/*.xml, lemminx-liberty/target/failsafe-reports/*.xml',
+                                          checksName: 'Windows / Lemminx Liberty Tests'
                                 }
                             }
                         }
