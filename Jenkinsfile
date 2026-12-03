@@ -179,5 +179,11 @@ pipeline {
                           conclusion: 'FAILURE',
                           summary: 'PR verification failed'
         }
+        aborted {
+            publishChecks name: 'jenkins/pr-verification',
+                          status: 'COMPLETED',
+                          conclusion: 'CANCELLED',
+                          summary: 'PR verification was cancelled'
+        }
     }
 }
