@@ -8,6 +8,9 @@ pipeline {
                defaultValue: 'main',
                description: 'ci.common branch to build against')
     }
+    options {
+        timeout(time: 90, unit: 'MINUTES')
+    }
     tools {
         jdk 'jdk-17'
         maven 'maven-3.9.6'
@@ -78,10 +81,11 @@ pipeline {
                             }
                             post {
                                 always {
-                                    sh 'for f in lemminx-liberty/target/surefire-reports/*.xml; do mv "$f" "${f%.xml}-linux.xml"; done || true'
-                                    sh 'for f in lemminx-liberty/target/failsafe-reports/*.xml; do mv "$f" "${f%.xml}-linux.xml"; done || true'
+                                    sh 'for f in lemminx-liberty/target/surefire-reports/TEST-*.xml; do mv "$f" "${f%.xml}-linux.xml"; done || true'
+                                    sh 'for f in lemminx-liberty/target/failsafe-reports/TEST-*.xml; do mv "$f" "${f%.xml}-linux.xml"; done || true'
+                                    sh 'find lemminx-liberty/target/it -name "TEST-*.xml" | while read f; do mv "$f" "${f%.xml}-linux.xml"; done || true'
                                     junit allowEmptyResults: true,
-                                          testResults: 'lemminx-liberty/target/surefire-reports/*-linux.xml, lemminx-liberty/target/failsafe-reports/*-linux.xml',
+                                          testResults: 'lemminx-liberty/target/surefire-reports/TEST-*-linux.xml, lemminx-liberty/target/failsafe-reports/TEST-*-linux.xml, lemminx-liberty/target/it/**/TEST-*-linux.xml',
                                           checksName: 'Linux / Lemminx Liberty Tests'
                                 }
                             }
@@ -148,10 +152,11 @@ pipeline {
                             }
                             post {
                                 always {
-                                    bat 'for %f in (lemminx-liberty\\target\\surefire-reports\\*.xml) do ren "%f" "%~nf-windows.xml"'
-                                    bat 'for %f in (lemminx-liberty\\target\\failsafe-reports\\*.xml) do ren "%f" "%~nf-windows.xml"'
+                                    bat 'for %f in (lemminx-liberty\\target\\surefire-reports\\TEST-*.xml) do ren "%f" "%~nf-windows.xml"'
+                                    bat 'for %f in (lemminx-liberty\\target\\failsafe-reports\\TEST-*.xml) do ren "%f" "%~nf-windows.xml"'
+                                    bat 'for /r lemminx-liberty\\target\\it %f in (TEST-*.xml) do ren "%f" "%~nf-windows.xml"'
                                     junit allowEmptyResults: true,
-                                          testResults: 'lemminx-liberty/target/surefire-reports/*-windows.xml, lemminx-liberty/target/failsafe-reports/*-windows.xml',
+                                          testResults: 'lemminx-liberty/target/surefire-reports/TEST-*-windows.xml, lemminx-liberty/target/failsafe-reports/TEST-*-windows.xml, lemminx-liberty/target/it/**/TEST-*-windows.xml',
                                           checksName: 'Windows / Lemminx Liberty Tests'
                                 }
                             }
