@@ -27,10 +27,13 @@ pipeline {
                         }
                         stage('Build and Test LCLS') {
                             steps {
-                                dir('liberty-ls') {
-                                    sh 'chmod +x mvnw'
-                                    sh './mvnw clean package -ntp -DskipTests'
-                                    sh './mvnw verify -ntp'
+                                cache(maxCacheSize: 512, caches: [
+                                    arbitraryFileCache(path: "${env.HOME}/.m2/repository", cacheValidityDecidingFile: 'liberty-ls/pom.xml')
+                                ]) {
+                                    dir('liberty-ls') {
+                                        sh 'chmod +x mvnw'
+                                        sh './mvnw clean verify -ntp'
+                                    }
                                 }
                             }
                             post {
@@ -50,19 +53,26 @@ pipeline {
                         }
                         stage('Build ci.common') {
                             steps {
-                                dir('ci.common') {
-                                    sh 'chmod +x mvnw'
-                                    sh './mvnw -V clean install --batch-mode --no-transfer-progress --errors -DtrimStackTrace=false -DskipTests'
+                                cache(maxCacheSize: 512, caches: [
+                                    arbitraryFileCache(path: "${env.HOME}/.m2/repository", cacheValidityDecidingFile: 'ci.common/pom.xml')
+                                ]) {
+                                    dir('ci.common') {
+                                        sh 'chmod +x mvnw'
+                                        sh './mvnw -V clean install --batch-mode --no-transfer-progress --errors -DtrimStackTrace=false -DskipTests'
+                                    }
                                 }
                             }
                         }
                         stage('Build and Test Lemminx Liberty') {
                             steps {
                                 sh 'rm -rf ~/.lemminx/cache'
-                                dir('lemminx-liberty') {
-                                    sh 'chmod +x mvnw'
-                                    sh './mvnw clean package -ntp -DskipTests'
-                                    sh './mvnw verify -ntp'
+                                cache(maxCacheSize: 1024, caches: [
+                                    arbitraryFileCache(path: "${env.HOME}/.m2/repository", cacheValidityDecidingFile: 'lemminx-liberty/pom.xml')
+                                ]) {
+                                    dir('lemminx-liberty') {
+                                        sh 'chmod +x mvnw'
+                                        sh './mvnw clean verify -ntp'
+                                    }
                                 }
                             }
                             post {
@@ -87,9 +97,12 @@ pipeline {
                         }
                         stage('Build and Test LCLS') {
                             steps {
-                                dir('liberty-ls') {
-                                    bat '.\\mvnw.cmd clean package -ntp -DskipTests'
-                                    bat '.\\mvnw.cmd verify -ntp'
+                                cache(maxCacheSize: 512, caches: [
+                                    arbitraryFileCache(path: "${env.USERPROFILE}\\.m2\\repository", cacheValidityDecidingFile: 'liberty-ls/pom.xml')
+                                ]) {
+                                    dir('liberty-ls') {
+                                        bat '.\\mvnw.cmd clean verify -ntp'
+                                    }
                                 }
                             }
                             post {
@@ -109,17 +122,24 @@ pipeline {
                         }
                         stage('Build ci.common') {
                             steps {
-                                dir('ci.common') {
-                                    bat '.\\mvnw.cmd -V clean install --batch-mode --no-transfer-progress --errors -DtrimStackTrace=false -DskipTests'
+                                cache(maxCacheSize: 512, caches: [
+                                    arbitraryFileCache(path: "${env.USERPROFILE}\\.m2\\repository", cacheValidityDecidingFile: 'ci.common/pom.xml')
+                                ]) {
+                                    dir('ci.common') {
+                                        bat '.\\mvnw.cmd -V clean install --batch-mode --no-transfer-progress --errors -DtrimStackTrace=false -DskipTests'
+                                    }
                                 }
                             }
                         }
                         stage('Build and Test Lemminx Liberty') {
                             steps {
                                 bat 'if exist "%USERPROFILE%\\.lemminx\\cache" rmdir /s /q "%USERPROFILE%\\.lemminx\\cache"'
-                                dir('lemminx-liberty') {
-                                    bat '.\\mvnw.cmd clean package -ntp -DskipTests'
-                                    bat '.\\mvnw.cmd verify -ntp'
+                                cache(maxCacheSize: 1024, caches: [
+                                    arbitraryFileCache(path: "${env.USERPROFILE}\\.m2\\repository", cacheValidityDecidingFile: 'lemminx-liberty/pom.xml')
+                                ]) {
+                                    dir('lemminx-liberty') {
+                                        bat '.\\mvnw.cmd clean verify -ntp'
+                                    }
                                 }
                             }
                             post {
