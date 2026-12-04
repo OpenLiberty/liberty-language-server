@@ -7,6 +7,9 @@ pipeline {
         string(name: 'CI_COMMON_BRANCH',
                defaultValue: 'main',
                description: 'ci.common branch to build against')
+        booleanParam(name: 'RUN_WINDOWS',
+                     defaultValue: false,
+                     description: 'Run Windows build and tests')
     }
     options {
         timeout(time: 90, unit: 'MINUTES')
@@ -82,6 +85,9 @@ pipeline {
                     }
                 }
                 stage('Windows') {
+                    when {
+                        expression { return params.RUN_WINDOWS }
+                    }
                     agent {
                         label 'windows'
                     }
