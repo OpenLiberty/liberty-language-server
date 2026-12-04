@@ -25,6 +25,7 @@ pipeline {
                 stage('Linux') {
                     agent {
                         label 'jenkins'
+                        customWorkspace '/jenkins_data/ws/lcls-pr'
                     }
                     stages {
                         stage('Linux / Checkout') {
