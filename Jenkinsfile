@@ -86,6 +86,7 @@ pipeline {
                 }
                 stage('Windows') {
                     when {
+                        beforeAgent true
                         expression { return params.RUN_WINDOWS }
                     }
                     agent {
