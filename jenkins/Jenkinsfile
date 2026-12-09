@@ -1,12 +1,6 @@
 pipeline {
     agent none
     parameters {
-        string(name: 'CI_COMMON_URL',
-               defaultValue: 'https://github.com/OpenLiberty/ci.common.git',
-               description: 'ci.common repository URL')
-        string(name: 'CI_COMMON_BRANCH',
-               defaultValue: 'main',
-               description: 'ci.common branch to build against')
         booleanParam(name: 'RUN_WINDOWS',
                      defaultValue: false,
                      description: 'Run Windows build and tests')
@@ -54,8 +48,11 @@ pipeline {
                         }
                         stage('Linux / Checkout ci.common') {
                             steps {
-                                dir('ci.common') {
-                                    git url: params.CI_COMMON_URL, branch: params.CI_COMMON_BRANCH
+                                script {
+                                    def cfg = readYaml file: 'jenkins/ci-config.yaml'
+                                    dir('ci.common') {
+                                        git url: cfg.ciCommon.url, branch: cfg.ciCommon.branch
+                                    }
                                 }
                             }
                         }
@@ -119,8 +116,11 @@ pipeline {
                         }
                         stage('Windows / Checkout ci.common') {
                             steps {
-                                dir('ci.common') {
-                                    git url: params.CI_COMMON_URL, branch: params.CI_COMMON_BRANCH
+                                script {
+                                    def cfg = readYaml file: 'jenkins/ci-config.yaml'
+                                    dir('ci.common') {
+                                        git url: cfg.ciCommon.url, branch: cfg.ciCommon.branch
+                                    }
                                 }
                             }
                         }
