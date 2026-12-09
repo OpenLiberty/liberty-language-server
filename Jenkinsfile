@@ -15,6 +15,10 @@ pipeline {
         timeout(time: 90, unit: 'MINUTES')
         disableConcurrentBuilds()
     }
+    environment {
+        LT_ARTIFACTORY_USERNAME = credentials('wasdev.artifactory.username')
+        LT_ARTIFACTORY_PASSWORD = credentials('wasdev.artifactory.password')
+    }
     tools {
         jdk 'jdk-17'
         maven 'maven-3.9.6'
@@ -36,7 +40,7 @@ pipeline {
                             steps {
                                 dir('liberty-ls') {
                                     sh 'chmod +x mvnw'
-                                    sh './mvnw clean verify -ntp'
+                                    withArtifactory { sh './mvnw clean verify -ntp -s "$LT_ARTIFACTORY_SETTINGS_FILE"' }
                                 }
                             }
                             post {
@@ -59,7 +63,7 @@ pipeline {
                             steps {
                                 dir('ci.common') {
                                     sh 'chmod +x mvnw'
-                                    sh './mvnw -V clean install --batch-mode --no-transfer-progress --errors -DtrimStackTrace=false -DskipTests'
+                                    withArtifactory { sh './mvnw -V clean install --batch-mode --no-transfer-progress --errors -DtrimStackTrace=false -DskipTests -s "$LT_ARTIFACTORY_SETTINGS_FILE"' }
                                 }
                             }
                         }
@@ -68,7 +72,7 @@ pipeline {
                                 sh 'rm -rf ~/.lemminx/cache'
                                 dir('lemminx-liberty') {
                                     sh 'chmod +x mvnw'
-                                    sh './mvnw clean verify -ntp'
+                                    withArtifactory { sh './mvnw clean verify -ntp -s "$LT_ARTIFACTORY_SETTINGS_FILE"' }
                                 }
                             }
                             post {
@@ -101,7 +105,7 @@ pipeline {
                         stage('Windows / Build and Test LCLS') {
                             steps {
                                 dir('liberty-ls') {
-                                    bat '.\\mvnw.cmd clean verify -ntp'
+                                    withArtifactory { bat '.\\mvnw.cmd clean verify -ntp -s "%LT_ARTIFACTORY_SETTINGS_FILE%"' }
                                 }
                             }
                             post {
@@ -123,7 +127,7 @@ pipeline {
                         stage('Windows / Build ci.common') {
                             steps {
                                 dir('ci.common') {
-                                    bat '.\\mvnw.cmd -V clean install --batch-mode --no-transfer-progress --errors -DtrimStackTrace=false -DskipTests'
+                                    withArtifactory { bat '.\\mvnw.cmd -V clean install --batch-mode --no-transfer-progress --errors -DtrimStackTrace=false -DskipTests -s "%LT_ARTIFACTORY_SETTINGS_FILE%"' }
                                 }
                             }
                         }
@@ -131,7 +135,7 @@ pipeline {
                             steps {
                                 bat 'if exist "%USERPROFILE%\\.lemminx\\cache" rmdir /s /q "%USERPROFILE%\\.lemminx\\cache"'
                                 dir('lemminx-liberty') {
-                                    bat '.\\mvnw.cmd clean verify -ntp'
+                                    withArtifactory { bat '.\\mvnw.cmd clean verify -ntp -s "%LT_ARTIFACTORY_SETTINGS_FILE%"' }
                                 }
                             }
                             post {
@@ -149,5 +153,15 @@ pipeline {
                 }
             }
         }
+    }
+}
+
+// Runs the body with the Liberty Tools Artifactory mirror settings.xml available as
+// LT_ARTIFACTORY_SETTINGS_FILE (credentials come from the pipeline environment block).
+def withArtifactory(Closure body) {
+    configFileProvider([
+        configFile(fileId: 'liberty.tools.artifactory.settings.xml', variable: 'LT_ARTIFACTORY_SETTINGS_FILE')
+    ]) {
+        body()
     }
 }
