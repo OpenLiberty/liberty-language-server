@@ -50,7 +50,8 @@ def tagReports(String dir, String glob, String platform) {
     if (isUnix()) {
         sh 'for f in ' + dir + '/' + glob + '; do mv "$f" "${f%.xml}-' + platform + '.xml"; done || true'
     } else {
-        bat 'for %f in (' + dir.replace('/', '\\') + '\\' + glob + ') do ren "%f" "%~nf-' + platform + '.xml"'
+        // bat steps run as a batch file, so the for variable needs %% (a single % only works interactively)
+        bat 'for %%f in (' + dir.replace('/', '\\') + '\\' + glob + ') do ren "%%f" "%%~nf-' + platform + '.xml"'
     }
 }
 
@@ -59,7 +60,7 @@ def tagReportsRecursive(String dir, String glob, String platform) {
     if (isUnix()) {
         sh 'find ' + dir + ' -name "' + glob + '" | while read f; do mv "$f" "${f%.xml}-' + platform + '.xml"; done || true'
     } else {
-        bat 'for /r ' + dir.replace('/', '\\') + ' %f in (' + glob + ') do ren "%f" "%~nf-' + platform + '.xml"'
+        bat 'for /r ' + dir.replace('/', '\\') + ' %%f in (' + glob + ') do ren "%%f" "%%~nf-' + platform + '.xml"'
     }
 }
 
