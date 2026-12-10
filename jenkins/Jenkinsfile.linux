@@ -6,82 +6,17 @@ pipeline {
         timeout(time: 90, unit: 'MINUTES')
         disableConcurrentBuilds()
     }
-    environment {
-        LT_ARTIFACTORY_USERNAME = credentials('wasdev.artifactory.username')
-        LT_ARTIFACTORY_PASSWORD = credentials('wasdev.artifactory.password')
-    }
     tools {
         jdk 'jdk-semeru-17'
         maven 'maven-3.9.6'
     }
     stages {
-        stage('Linux / Checkout') {
-            steps {
-                checkout scm
-            }
-        }
-        stage('Linux / Build and Test LCLS') {
-            steps {
-                dir('liberty-ls') {
-                    sh 'chmod +x mvnw'
-                    withArtifactory { sh './mvnw clean verify -ntp -s "$LT_ARTIFACTORY_SETTINGS_FILE"' }
-                }
-            }
-            post {
-                always {
-                    sh 'for f in liberty-ls/target/surefire-reports/*.xml; do mv "$f" "${f%.xml}-linux.xml"; done || true'
-                    junit allowEmptyResults: true,
-                         testResults: 'liberty-ls/target/surefire-reports/*-linux.xml',
-                         checksName: 'Linux / LCLS Tests'
-                }
-            }
-        }
-        stage('Linux / Checkout ci.common') {
+        stage('Build') {
             steps {
                 script {
-                    def cfg = readYaml file: 'jenkins/ci-config.yaml'
-                    dir('ci.common') {
-                        git url: cfg.ciCommon.url, branch: cfg.ciCommon.branch
-                    }
+                    load('jenkins/buildPipeline.groovy').run(platform: 'linux')
                 }
             }
         }
-        stage('Linux / Build ci.common') {
-            steps {
-                dir('ci.common') {
-                    sh 'chmod +x mvnw'
-                    withArtifactory { sh './mvnw -V clean install --batch-mode --no-transfer-progress --errors -DtrimStackTrace=false -DskipTests -s "$LT_ARTIFACTORY_SETTINGS_FILE"' }
-                }
-            }
-        }
-        stage('Linux / Build and Test Lemminx Liberty') {
-            steps {
-                sh 'rm -rf ~/.lemminx/cache'
-                dir('lemminx-liberty') {
-                    sh 'chmod +x mvnw'
-                    withArtifactory { sh './mvnw clean verify -ntp -s "$LT_ARTIFACTORY_SETTINGS_FILE"' }
-                }
-            }
-            post {
-                always {
-                    sh 'for f in lemminx-liberty/target/surefire-reports/TEST-*.xml; do mv "$f" "${f%.xml}-linux.xml"; done || true'
-                    sh 'for f in lemminx-liberty/target/failsafe-reports/TEST-*.xml; do mv "$f" "${f%.xml}-linux.xml"; done || true'
-                    sh 'find lemminx-liberty/target/it -name "TEST-*.xml" | while read f; do mv "$f" "${f%.xml}-linux.xml"; done || true'
-                    junit allowEmptyResults: true,
-                          testResults: 'lemminx-liberty/target/surefire-reports/TEST-*-linux.xml, lemminx-liberty/target/failsafe-reports/TEST-*-linux.xml, lemminx-liberty/target/it/**/TEST-*-linux.xml',
-                          checksName: 'Linux / Lemminx Liberty Tests'
-                }
-            }
-        }
-    }
-}
-
-// Runs the body with the Liberty Tools Artifactory mirror settings.xml available as
-// LT_ARTIFACTORY_SETTINGS_FILE (credentials come from the pipeline environment block).
-def withArtifactory(Closure body) {
-    configFileProvider([
-        configFile(fileId: 'liberty.tools.artifactory.settings.xml', variable: 'LT_ARTIFACTORY_SETTINGS_FILE')
-    ]) {
-        body()
     }
 }

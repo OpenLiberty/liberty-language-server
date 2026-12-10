@@ -6,79 +6,17 @@ pipeline {
         timeout(time: 90, unit: 'MINUTES')
         disableConcurrentBuilds()
     }
-    environment {
-        LT_ARTIFACTORY_USERNAME = credentials('wasdev.artifactory.username')
-        LT_ARTIFACTORY_PASSWORD = credentials('wasdev.artifactory.password')
-    }
     tools {
         jdk 'jdk-semeru-17'
         maven 'maven-3.9.6'
     }
     stages {
-        stage('Windows / Checkout') {
-            steps {
-                checkout scm
-            }
-        }
-        stage('Windows / Build and Test LCLS') {
-            steps {
-                dir('liberty-ls') {
-                    withArtifactory { bat '.\\mvnw.cmd clean verify -ntp -s "%LT_ARTIFACTORY_SETTINGS_FILE%"' }
-                }
-            }
-            post {
-                always {
-                    bat 'for %f in (liberty-ls\\target\\surefire-reports\\TEST-*.xml) do ren "%f" "%~nf-windows.xml"'
-                    junit allowEmptyResults: true,
-                          testResults: 'liberty-ls/target/surefire-reports/*-windows.xml',
-                          checksName: 'Windows / LCLS Tests'
-                }
-            }
-        }
-        stage('Windows / Checkout ci.common') {
+        stage('Build') {
             steps {
                 script {
-                    def cfg = readYaml file: 'jenkins/ci-config.yaml'
-                    dir('ci.common') {
-                        git url: cfg.ciCommon.url, branch: cfg.ciCommon.branch
-                    }
+                    load('jenkins/buildPipeline.groovy').run(platform: 'windows')
                 }
             }
         }
-        stage('Windows / Build ci.common') {
-            steps {
-                dir('ci.common') {
-                    withArtifactory { bat '.\\mvnw.cmd -V clean install --batch-mode --no-transfer-progress --errors -DtrimStackTrace=false -DskipTests -s "%LT_ARTIFACTORY_SETTINGS_FILE%"' }
-                }
-            }
-        }
-        stage('Windows / Build and Test Lemminx Liberty') {
-            steps {
-                bat 'if exist "%USERPROFILE%\\.lemminx\\cache" rmdir /s /q "%USERPROFILE%\\.lemminx\\cache"'
-                dir('lemminx-liberty') {
-                    withArtifactory { bat '.\\mvnw.cmd clean verify -ntp -s "%LT_ARTIFACTORY_SETTINGS_FILE%"' }
-                }
-            }
-            post {
-                always {
-                    bat 'for %f in (lemminx-liberty\\target\\surefire-reports\\TEST-*.xml) do ren "%f" "%~nf-windows.xml"'
-                    bat 'for %f in (lemminx-liberty\\target\\failsafe-reports\\TEST-*.xml) do ren "%f" "%~nf-windows.xml"'
-                    bat 'for /r lemminx-liberty\\target\\it %f in (TEST-*.xml) do ren "%f" "%~nf-windows.xml"'
-                    junit allowEmptyResults: true,
-                          testResults: 'lemminx-liberty/target/surefire-reports/TEST-*-windows.xml, lemminx-liberty/target/failsafe-reports/TEST-*-windows.xml, lemminx-liberty/target/it/**/TEST-*-windows.xml',
-                          checksName: 'Windows / Lemminx Liberty Tests'
-                }
-            }
-        }
-    }
-}
-
-// Runs the body with the Liberty Tools Artifactory mirror settings.xml available as
-// LT_ARTIFACTORY_SETTINGS_FILE (credentials come from the pipeline environment block).
-def withArtifactory(Closure body) {
-    configFileProvider([
-        configFile(fileId: 'liberty.tools.artifactory.settings.xml', variable: 'LT_ARTIFACTORY_SETTINGS_FILE')
-    ]) {
-        body()
     }
 }
