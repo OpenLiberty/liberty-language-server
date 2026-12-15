@@ -32,14 +32,17 @@ def withArtifactory(Closure body) {
 }
 
 // Runs the Maven wrapper of the current directory through the Artifactory mirror, using a shell
-// suited to the agent OS.
+// suited to the agent OS. On Windows the agent's shared ~/.m2 is also used by other jobs, which
+// causes AccessDeniedException when installing artifacts, so each build uses its own local
+// repository inside the workspace (shared by all the stages of the build, so ci.common installed
+// by one stage is found by the next).
 def mvnw(String args) {
     withArtifactory {
         if (isUnix()) {
             sh 'chmod +x mvnw'
             sh './mvnw ' + args + ' -s "$LT_ARTIFACTORY_SETTINGS_FILE"'
         } else {
-            bat '.\\mvnw.cmd ' + args + ' -s "%LT_ARTIFACTORY_SETTINGS_FILE%"'
+            bat '.\\mvnw.cmd ' + args + ' -s "%LT_ARTIFACTORY_SETTINGS_FILE%" -Dmaven.repo.local="%WORKSPACE%\\.m2\\repository"'
         }
     }
 }
@@ -109,7 +112,12 @@ def run(Map config) {
             }
             try {
                 dir('lemminx-liberty') {
-                    mvnw('clean verify -ntp')
+                    // The ws-schemagen/ws-featurelist tools for 25.x runtimes take ~30s on the CI agents, which
+                    // exceeds the 30s default and makes the ITs fall back to a cached schema/feature list. The
+                    // ITs run in forked JVMs, so pass the longer timeout through JAVA_TOOL_OPTIONS.
+                    withEnv(['JAVA_TOOL_OPTIONS=-Dliberty.ls.generation.timeout.seconds=120']) {
+                        mvnw('clean verify -ntp')
+                    }
                 }
             } finally {
                 tagReports('lemminx-liberty/target/surefire-reports', 'TEST-*.xml', platform)

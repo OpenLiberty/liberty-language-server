@@ -25,7 +25,8 @@ import java.util.logging.Logger;
 
 public class SchemaAndFeatureListGeneratorUtil {
     private static final Logger LOGGER = Logger.getLogger(SchemaAndFeatureListGeneratorUtil.class.getName());
-    private static final int DEFAULT_TIMEOUT_SECONDS = 30;
+    // Overridable (e.g. -Dliberty.ls.generation.timeout.seconds=120) for slow environments such as CI agents.
+    private static final int DEFAULT_TIMEOUT_SECONDS = Integer.getInteger("liberty.ls.generation.timeout.seconds", 30);
 
     public enum ProcessType {
         SCHEMA("schemagen.log", "schema file"),
