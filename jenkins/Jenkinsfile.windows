@@ -1,0 +1,22 @@
+pipeline {
+    agent {
+        label 'common-components-windows'
+    }
+    options {
+        timeout(time: 90, unit: 'MINUTES')
+        disableConcurrentBuilds()
+    }
+    tools {
+        jdk 'jdk-semeru-17'
+        maven 'maven-3.9.6'
+    }
+    stages {
+        stage('Build') {
+            steps {
+                script {
+                    load('jenkins/buildPipeline.groovy').run(platform: 'windows')
+                }
+            }
+        }
+    }
+}

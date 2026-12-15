@@ -1,0 +1,3 @@
+ciCommon:
+  url: https://github.com/OpenLiberty/ci.common.git
+  branch: main
